@@ -1,5 +1,6 @@
 module Parameters
 
+import ClimaParams: @params
 import Thermodynamics
 const TD = Thermodynamics
 const TDPS = TD.Parameters.ThermodynamicsParameters
@@ -30,8 +31,10 @@ Parameters for SurfaceFluxes.jl.
 - `z0s_fixed`: [m] Fixed roughness length for scalars 
 - `gustiness_coeff`: Scaling coefficient for Deardorff gustiness (often β)
 - `gustiness_zi`: [m] Boundary layer height for gustiness (if fixed)
+
+Defined with `ClimaParams.@params`, which moves field values into type parameters.
 """
-Base.@kwdef struct SurfaceFluxesParameters{
+@params struct SurfaceFluxesParameters{
     FT,
     AUFPS <: UF.AbstractUniversalFunctionParameters{FT},
     TP <: TDPS{FT},

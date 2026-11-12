@@ -39,7 +39,6 @@ Here is a simple example of how to compute surface fluxes given atmospheric stat
 using SurfaceFluxes
 import SurfaceFluxes.Parameters as SFP
 import SurfaceFluxes.UniversalFunctions as UF
-import ClimaParams
 import Thermodynamics as TD
 
 # 1. Define Parameters
