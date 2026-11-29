@@ -1,7 +1,9 @@
 # Screen-level reconstruction from a solve: neutral profiles are logarithmic, the
 # reference level returns the interior state and the roughness length the surface
 # state for every stability, including under a stability cap, where the capped
-# `L_eff` and `ζ_eff` keep the profile consistent with the fluxes.
+# `L_eff` and `ζ_eff` keep the profile consistent with the fluxes. Stability orders the
+# screen-level values around the neutral logarithmic profile, also for roughness lengths
+# beyond the screen height.
 
 module TestScreenLevel
 
@@ -26,14 +28,14 @@ screen_level_checked(ps, sc, inputs) =
 
 function solve(FT, param_set; T_sfc, T_int = 290, u = 3, q_int = 0.005, q_sfc = 0.008,
     cap = SF.NoStabilityCap(), gust = SF.ConstantGustinessSpec(FT(1)), opts = nothing,
-    scheme = SF.PointValueScheme())
+    scheme = SF.PointValueScheme(), roughness = (z0m, z0h), z_int = Δz)
     config = SF.SurfaceFluxConfig(
-        SF.ConstantRoughnessParams(FT(z0m), FT(z0h)), gust, SF.MoistModel(),
+        SF.ConstantRoughnessParams(FT.(roughness)...), gust, SF.MoistModel(),
         SF.NoRoughnessSubLayer(), cap,
     )
     inputs = SF.build_surface_flux_inputs(
         FT(T_int), FT(q_int), FT(0), FT(0), FT(1.2), FT(T_sfc), FT(q_sfc), FT(0),
-        FT(Δz), FT(d), (FT(u), FT(0)), (FT(0), FT(0)), config, nothing,
+        FT(z_int), FT(d), (FT(u), FT(0)), (FT(0), FT(0)), config, nothing,
         SF.FluxSpecs{FT}(), nothing, nothing,
     )
     sc = SF.surface_fluxes(param_set, inputs, scheme, opts)
@@ -47,6 +49,7 @@ end
     κ = SFP.von_karman_const(param_set)
     g = SFP.grav(param_set)
     cp_d = TD.Parameters.cp_d(thermo_params)
+    dse(T, z) = cp_d * T + g * z
     Δz_eff = FT(Δz - d)
     opts = SF.SolverOptions{FT}(
         maxiter = 50,
@@ -93,7 +96,6 @@ end
             # At or below the roughness lengths, the apparent sinks at d + z0 above the
             # surface, the dry static energy and humidity are those of the surface state
             # at d and the wind vanishes
-            dse(T, z) = cp_d * T + g * z
             at_z0 = SF.screen_level_values(param_set, sc, inputs, FT(0), FT(0))
             @test dse(at_z0.T, z0h + d) ≈ dse(sc.T_sfc, d)
             @test at_z0.q ≈ sc.q_vap_sfc
@@ -108,6 +110,27 @@ end
             lo_q, hi_q = minmax(sc.q_vap_sfc, inputs.q_tot_int)
             @test lo_q <= mid.q <= hi_q
             @test 0 < mid.u < s.u
+        end
+    end
+
+    @testset "Stability orders the screen level around the neutral profile" begin
+        # In neutral conditions, the screen level reaches the logarithmic fraction of the
+        # surface-to-interior difference of dry static energy; stable stratification
+        # lowers it and unstable mixing raises it. The screen height is measured above
+        # the apparent sink at d + z0h, so a tall canopy (z0h > 2 m) is not clamped to
+        # the surface values.
+        for (roughness, z_int) in (((z0m, z0h), Δz), ((3.0, 3.0), 40))
+            z0h_c = FT(roughness[2])
+            r_neutral = log((z0h_c + 2) / z0h_c) / log((z_int - d) / z0h_c)
+            # Stable to unstable, with a wind that keeps the stable solves subcritical
+            r = map((283, 288, 292, 300)) do T_sfc
+                sc, inputs = solve(FT, param_set; T_sfc, u = 8, roughness, z_int, opts)
+                @test sc.converged
+                s = SF.screen_level_values(param_set, sc, inputs, FT(2), FT(10))
+                s_sfc = dse(sc.T_sfc, d)
+                (dse(s.T, z0h_c + 2 + d) - s_sfc) / (dse(inputs.T_int, z_int) - s_sfc)
+            end
+            @test 0 < r[1] < r[2] < r_neutral < r[3] < r[4] < 1
         end
     end
 
