@@ -424,3 +424,14 @@ function Base.show(io::IO, sfc::SurfaceFluxConditions)
     println(io, "Converged                           = ", sfc.converged)
     println(io, "-----------------------")
 end
+
+# Print parameter structs as calls of their keyword constructors, since `@params` can replace
+# their fields with `nothing`
+function Base.show(
+    io::IO,
+    params::Union{UF.AbstractUniversalFunctionParameters, APS, AbstractRoughnessParams},
+)
+    names = propertynames(params)
+    values = map(name -> getproperty(params, name), names)
+    print(io, nameof(typeof(params)), NamedTuple{names}(values))
+end

@@ -48,6 +48,8 @@ validity).
 """
 module UniversalFunctions
 
+import ClimaParams: @params
+
 abstract type AbstractUniversalFunctionParameters{FT <: Real} end
 const AUFP = AbstractUniversalFunctionParameters
 
@@ -310,8 +312,10 @@ Mappings to Nishizawa & Kitamura (2018) coefficients:
  - `Pr_0`: The neutral Prandtl number.
 
 See Businger et al. (1971) and Nishizawa & Kitamura (2018).
+
+Defined with `ClimaParams.@params`, which moves field values into type parameters.
 """
-Base.@kwdef struct BusingerParams{FT} <: AbstractUniversalFunctionParameters{FT}
+@params struct BusingerParams{FT} <: AbstractUniversalFunctionParameters{FT}
     Pr_0::FT
     a_m::FT
     a_h::FT
@@ -551,8 +555,10 @@ including very stable conditions.
  - `Pr_0`: Neutral Prandtl number. (The paper recommends Pr_0 ≈ 0.98.)
 
 Reference: Gryanik et al. (2020).
+
+Defined with `ClimaParams.@params`, which moves field values into type parameters.
 """
-Base.@kwdef struct GryanikParams{FT} <: AbstractUniversalFunctionParameters{FT}
+@params struct GryanikParams{FT} <: AbstractUniversalFunctionParameters{FT}
     Pr_0::FT
     a_m::FT
     a_h::FT
@@ -779,8 +785,10 @@ based on SHEBA data.
     required.
 
 Reference: Grachev et al. (2007).
+
+Defined with `ClimaParams.@params`, which moves field values into type parameters.
 """
-Base.@kwdef struct GrachevParams{FT} <: AbstractUniversalFunctionParameters{FT}
+@params struct GrachevParams{FT} <: AbstractUniversalFunctionParameters{FT}
     Pr_0::FT
     a_m::FT
     a_h::FT

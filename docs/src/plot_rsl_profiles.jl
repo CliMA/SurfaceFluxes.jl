@@ -2,7 +2,6 @@ if !("." in LOAD_PATH) # for ease of local testing
     push!(LOAD_PATH, ".")
 end
 
-import ClimaParams as CP
 import SurfaceFluxes
 import SurfaceFluxes.UniversalFunctions
 import SurfaceFluxes.UniversalFunctions as UF
